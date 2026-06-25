@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smartparking-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smartparking-worker
+  template:
+    metadata:
+      labels:
+        app: smartparking-worker
+    spec:
+      containers:
+        - name: worker
+          image: <AWS_ACCOUNT_ID>.dkr.ecr.eu-central-1.amazonaws.com/smartparking-worker:latest
+          env:
+            - name: REDIS_HOST
+              valueFrom:
+                secretKeyRef:
+                  key: REDIS_HOST
+                  name: smartparking-secrets
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  key: DATABASE_URL
+                  name: smartparking-secrets
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import redis, os; r = redis.Redis(host=os.getenv('REDIS_HOST', 'localhost')); r.ping()"
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"

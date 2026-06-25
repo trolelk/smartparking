@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: smartparking-postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smartparking-postgres
+  serviceName: smartparking-postgres
+  template:
+    metadata:
+      labels:
+        app: smartparking-postgres
+    spec:
+      containers:
+        - name: smartparking-postgres
+          image: postgres:15
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: parking
+            - name: POSTGRES_PASSWORD
+              value: parking
+            - name: POSTGRES_DB
+              value: parking
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: postgres-data
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: gp2
+        resources:
+          requests:
+            storage: 1Gi
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector:
+    app: smartparking-postgres
+  type: ClusterIP
+  ports:
+    - port: 5432
+      targetPort: 5432

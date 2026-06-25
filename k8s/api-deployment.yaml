@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smartparking-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smartparking-api
+  template:
+    metadata:
+      labels:
+        app: smartparking-api
+    spec:
+      containers:
+        - name: api
+          image: <AWS_ACCOUNT_ID>.dkr.ecr.eu-central-1.amazonaws.com/smartparking-api:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: REDIS_HOST
+              valueFrom:
+                secretKeyRef:
+                  key: REDIS_HOST
+                  name: smartparking-secrets
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  key: DATABASE_URL
+                  name: smartparking-secrets
+            - name: PARKING_RATE
+              valueFrom:
+                configMapKeyRef:
+                  key: PARKING_RATE
+                  name: smartparking-config
+          livenessProbe:
+            httpGet:
+              port: 8000
+              path: /health
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              port: 8000
+              path: /health
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: smartparking-api-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: smartparking-api
+  ports:
+    - port: 80
+      targetPort: 8000
